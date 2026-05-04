@@ -1,0 +1,143 @@
+// src/api/index.js — Updated with Spring Boot endpoints + templates
+import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
+
+const api = axios.create({
+  baseURL: API_URL,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    console.error('API Error:', error.response?.data || error.message);
+    return Promise.reject(error);
+  }
+);
+
+// ─── Conversations ─────────────────────────────────────────
+export const getConversations = async (filters = {}) => {
+  const params = new URLSearchParams(filters);
+  const response = await api.get(`/api/conversations?${params}`);
+  // Spring Boot returns array directly
+  return { data: Array.isArray(response.data) ? response.data : (response.data?.content || []) };
+};
+
+export const getConversation = async (id) => {
+  const response = await api.get(`/api/conversations/${id}`);
+  return response.data;
+};
+
+export const addMessage = async (conversationId, message) => {
+  const response = await api.post(`/api/conversations/${conversationId}/messages`, message);
+  return response.data;
+};
+
+export const updateConversationStatus = async (conversationId, status) => {
+  const response = await api.patch(`/api/conversations/${conversationId}/status`, { status });
+  return response.data;
+};
+
+export const addTags = async (conversationId, tags) => {
+  const response = await api.post(`/api/conversations/${conversationId}/tags`, { tags });
+  return response.data;
+};
+
+// ─── Agents ───────────────────────────────────────────────
+export const getAgents = async () => {
+  const response = await api.get('/api/agents');
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const getAgent = async (id) => {
+  const response = await api.get(`/api/agents/${id}`);
+  return response.data;
+};
+
+export const updateAgentConfig = async (id, config) => {
+  const response = await api.patch(`/api/agents/${id}/config`, config);
+  return response.data;
+};
+
+export const getAgentMetrics = async (id) => {
+  const response = await api.get(`/api/agents/${id}/metrics`);
+  return response.data;
+};
+
+// ─── Intervention ─────────────────────────────────────────
+export const interveneInConversation = async (conversationId, supervisorId, notes) => {
+  const response = await api.post('/api/intervene', {
+    conversationId: Number(conversationId),
+    supervisorName: supervisorId || 'Hardik Joshi',
+    notes,
+  });
+  return response.data;
+};
+
+export const releaseIntervention = async (conversationId, supervisorNotes) => {
+  const response = await api.post('/api/intervene/release', {
+    conversationId: Number(conversationId),
+    supervisorNotes,
+  });
+  return response.data;
+};
+
+// ─── Templates ────────────────────────────────────────────
+export const getTemplates = async (filters = {}) => {
+  const params = new URLSearchParams(filters);
+  const response = await api.get(`/api/templates?${params}`);
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const getTemplate = async (id) => {
+  const response = await api.get(`/api/templates/${id}`);
+  return response.data;
+};
+
+export const createTemplate = async (template) => {
+  const response = await api.post('/api/templates', template);
+  return response.data;
+};
+
+export const updateTemplate = async (id, template) => {
+  const response = await api.put(`/api/templates/${id}`, template);
+  return response.data;
+};
+
+export const deleteTemplate = async (id) => {
+  await api.delete(`/api/templates/${id}`);
+};
+
+export const useTemplate = async (id) => {
+  const response = await api.post(`/api/templates/${id}/use`);
+  return response.data;
+};
+
+export const previewTemplate = async (id, variables) => {
+  const response = await api.post(`/api/templates/${id}/preview`, variables);
+  return response.data.preview;
+};
+
+// ─── Knowledge Base (kept for compatibility) ──────────────
+export const getKnowledgeBases = async () => {
+  try {
+    const response = await api.get('/api/knowledge-base');
+    return response.data || [];
+  } catch {
+    return [];
+  }
+};
+
+// ─── Analytics ────────────────────────────────────────────
+export const getAnalytics = async (params) => {
+  const response = await api.get('/api/analytics', { params });
+  return response.data;
+};
+
+export const getReports = async () => {
+  const response = await api.get('/api/analytics/reports');
+  return response.data;
+};
+
+export default api;
